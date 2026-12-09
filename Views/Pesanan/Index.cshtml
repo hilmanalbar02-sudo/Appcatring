@@ -1,0 +1,157 @@
+@model IEnumerable<CaterinPro.Models.Pemesanan>
+@{
+    ViewData["Title"] = "Pesanan";
+    string selectedStatus = ViewBag.SelectedStatus ?? "Semua";
+    var kurirs = ViewBag.DaftarKurir as List<CaterinPro.Models.User> ?? new List<CaterinPro.Models.User>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+            TRANSAKSI PEMESANAN &amp; PENGIRIMAN
+        </div>
+        <h2 class="fw-bold mb-1">Daftar Pemesanan</h2>
+    </div>
+    <a asp-action="Create" class="btn btn-caterin">
+        <i class="bi bi-plus-lg me-1"></i> Catat pemesanan baru
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show small rounded-3">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Index" asp-route-status="Semua" class="btn btn-sm @(selectedStatus == "Semua" ? "btn-success" : "btn-outline-secondary")">Semua (@ViewBag.CountSemua)</a>
+    <a asp-action="Index" asp-route-status="Menunggu" class="btn btn-sm @(selectedStatus == "Menunggu" ? "btn-success" : "btn-outline-secondary")">Menunggu (@ViewBag.CountMenunggu)</a>
+    <a asp-action="Index" asp-route-status="Disiapkan" class="btn btn-sm @(selectedStatus == "Disiapkan" ? "btn-success" : "btn-outline-secondary")">Disiapkan (@ViewBag.CountDiproses)</a>
+    <a asp-action="Index" asp-route-status="Dikirim" class="btn btn-sm @(selectedStatus == "Dikirim" ? "btn-success" : "btn-outline-secondary")">Dikirim (@ViewBag.CountDikirim)</a>
+    <a asp-action="Index" asp-route-status="Selesai" class="btn btn-sm @(selectedStatus == "Selesai" ? "btn-success" : "btn-outline-secondary")">Selesai (@ViewBag.CountSelesai)</a>
+</div>
+
+<div class="card-caterin p-3">
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-receipt fs-2 d-block mb-2"></i>
+            <div class="fw-semibold">Belum ada transaksi pemesanan</div>
+            <small>Klik "Catat pemesanan baru" untuk menambahkan pesanan pertama.</small>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th>No. Pesanan</th>
+                        <th>Pelanggan</th>
+                        <th>Paket Dipesan</th>
+                        <th>Tgl Pengiriman</th>
+                        <th>Subtotal</th>
+                        <th>Status Pesanan</th>
+                        <th>Pengiriman / Surat Jalan</th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    @foreach (var item in Model)
+                    {
+                        var total = item.DetailPemesanans.Sum(d => d.Subtotal);
+                        <tr>
+                            <td class="fw-bold">#PM-@item.Id.ToString("D4")</td>
+                            <td>
+                                <div class="fw-semibold">@item.Pelanggan?.NamaPelanggan</div>
+                                <small class="text-muted">@item.AlamatPengiriman</small>
+                            </td>
+                            <td>
+                                @foreach (var d in item.DetailPemesanans)
+                                {
+                                    <div>@d.PaketMakanan?.NamaPaket <span class="text-muted">(@d.JumlahPesanan porsi)</span></div>
+                                }
+                            </td>
+                            <td>@item.TanggalPengiriman.ToString("dd MMM yyyy HH:mm")</td>
+                            <td class="fw-bold text-success">Rp@(total.ToString("N0"))</td>
+                            <td>
+                                <form asp-action="UpdateStatus" method="post">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <select name="statusPesanan" class="form-select form-select-sm" onchange="this.form.submit()">
+                                        @foreach (var st in new[] { "Menunggu", "Dikonfirmasi", "Disiapkan", "Dikirim", "Selesai", "Dibatalkan" })
+                                        {
+                                            if (item.StatusPesanan == st) { <option value="@st" selected>@st</option> }
+                                            else { <option value="@st">@st</option> }
+                                        }
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-success"
+                                            onclick="bukaModalKirim(@item.Id, '@(item.Pengiriman?.KurirId)', '@(item.Pengiriman?.StatusPengiriman ?? "Menunggu Kurir")')">
+                                        <i class="bi bi-truck"></i> @(item.Pengiriman?.NoSuratJalan ?? "Atur Kirim")
+                                    </button>
+                                    <a asp-action="SuratJalan" asp-route-id="@item.Id" target="_blank" class="btn btn-sm btn-outline-secondary" title="Cetak Surat Jalan">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Modal Pengiriman & Surat Jalan -->
+<div class="modal fade" id="modalPengiriman" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0">
+            <form asp-action="SimpanPengiriman" method="post">
+                <input type="hidden" name="pemesananId" id="kirimPemesananId" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Pengiriman &amp; Surat Jalan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Petugas / Kurir (tabel users)</label>
+                        <select name="kurirId" id="kirimKurirId" class="form-select">
+                            <option value="">-- Pilih Petugas / Kurir --</option>
+                            @foreach (var k in kurirs)
+                            {
+                                <option value="@k.Id">@k.Nama (@k.Role)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Status Pengiriman</label>
+                        <select name="statusPengiriman" id="kirimStatus" class="form-select">
+                            <option value="Menunggu Kurir">Menunggu Kurir</option>
+                            <option value="Dalam Perjalanan">Dalam Perjalanan</option>
+                            <option value="Terkirim">Terkirim</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-caterin">Simpan &amp; Terbitkan Surat Jalan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function bukaModalKirim(id, kurirId, status) {
+            document.getElementById('kirimPemesananId').value = id;
+            document.getElementById('kirimKurirId').value = kurirId || '';
+            document.getElementById('kirimStatus').value = status;
+            new bootstrap.Modal(document.getElementById('modalPengiriman')).show();
+        }
+    </script>
+}

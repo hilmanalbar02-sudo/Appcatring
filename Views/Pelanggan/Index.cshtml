@@ -1,0 +1,153 @@
+@model IEnumerable<CaterinPro.Models.Pelanggan>
+@{
+    ViewData["Title"] = "Pelanggan";
+    var detail = ViewBag.DetailPelanggan as CaterinPro.Models.Pelanggan;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+            MASTER DATA PELANGGAN
+        </div>
+        <h2 class="fw-bold mb-1">Data Pelanggan</h2>
+        <p class="text-muted mb-0">Kelola daftar pelanggan pemesan catering dan alamat pengiriman mereka.</p>
+    </div>
+    <button type="button" class="btn btn-caterin" data-bs-toggle="modal" data-bs-target="#modalTambahPelanggan">
+        <i class="bi bi-person-plus me-1"></i> Tambah pelanggan
+    </button>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show small rounded-3">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card-caterin p-3">
+            <div class="small text-muted mb-1">Total pelanggan</div>
+            <h3 class="fw-bold mb-0">@ViewBag.TotalPelanggan</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-caterin p-3">
+            <div class="small text-muted mb-1">Total transaksi pesanan</div>
+            <h3 class="fw-bold mb-0">@ViewBag.TotalTransaksi</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-caterin p-3">
+            <div class="small text-muted mb-1">Akumulasi nilai belanja</div>
+            <h3 class="fw-bold mb-0">Rp@(((decimal)ViewBag.TotalOmzetPelanggan).ToString("N0"))</h3>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-caterin p-3">
+            <form method="get" class="mb-3">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Cari nama pelanggan atau nomor telepon..." />
+            </form>
+
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-people fs-2 d-block mb-2"></i>
+                    <div class="fw-semibold">Belum ada data pelanggan</div>
+                    <small>Klik tombol "Tambah pelanggan" untuk mendaftarkan pemesan baru.</small>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Nama Pelanggan</th>
+                                <th>No. Telepon</th>
+                                <th>Alamat</th>
+                                <th>Pesanan</th>
+                                <th>Total Belanja</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            @foreach (var item in Model)
+                            {
+                                var totalBelanja = item.DaftarPemesanan.SelectMany(p => p.DetailPemesanans).Sum(d => d.Subtotal);
+                                <tr style="cursor:pointer" onclick="location.href='@Url.Action("Index", new { selectedId = item.Id, search = ViewBag.Search })'">
+                                    <td class="fw-bold">@item.NamaPelanggan</td>
+                                    <td>@item.NoTelepon</td>
+                                    <td class="text-muted">@item.Alamat</td>
+                                    <td>@item.DaftarPemesanan.Count kali</td>
+                                    <td class="fw-bold text-success">Rp@(totalBelanja.ToString("N0"))</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card-caterin p-4 h-100">
+            @if (detail != null)
+            {
+                var totalProfil = detail.DaftarPemesanan.SelectMany(p => p.DetailPemesanans).Sum(d => d.Subtotal);
+                <div class="text-uppercase text-success fw-bold small mb-1">PROFIL PELANGGAN</div>
+                <h5 class="fw-bold mb-1">@detail.NamaPelanggan</h5>
+                <div class="text-muted small mb-3"><i class="bi bi-telephone me-1"></i> @detail.NoTelepon</div>
+                <div class="p-3 bg-light rounded-3 small mb-3">
+                    <div class="text-muted mb-1">Alamat Pengiriman:</div>
+                    <div class="fw-medium">@detail.Alamat</div>
+                </div>
+                <div class="d-flex justify-content-between border-top pt-3 small">
+                    <span class="text-muted">Total Belanja</span>
+                    <span class="fw-bold text-success">Rp@(totalProfil.ToString("N0"))</span>
+                </div>
+            }
+            else
+            {
+                <div class="text-center text-muted my-auto py-4">
+                    <small>Pilih pelanggan di tabel untuk melihat detail profil.</small>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Pelanggan -->
+<div class="modal fade" id="modalTambahPelanggan" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0">
+            <form asp-action="Create" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Tambah Pelanggan Baru</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Nama Pelanggan / Instansi</label>
+                        <input type="text" name="NamaPelanggan" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Nomor Telepon / WhatsApp</label>
+                        <input type="text" name="NoTelepon" class="form-control" placeholder="0812-xxxx-xxxx" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Alamat Lengkap</label>
+                        <textarea name="Alamat" class="form-control" rows="2" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-caterin">Simpan Pelanggan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

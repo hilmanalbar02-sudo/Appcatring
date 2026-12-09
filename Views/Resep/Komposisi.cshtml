@@ -1,0 +1,78 @@
+@model CaterinPro.Models.PaketMakanan
+@{
+    ViewData["Title"] = "Komposisi Resep Paket";
+    var semuaBahan = ViewBag.SemuaBahan as List<CaterinPro.Models.ResepBaku> ?? new List<CaterinPro.Models.ResepBaku>();
+}
+
+<div class="mb-4">
+    <a asp-controller="Menu" asp-action="Index" class="btn btn-sm btn-outline-secondary mb-2">
+        <i class="bi bi-arrow-left me-1"></i> Kembali ke Menu catering
+    </a>
+    <h2 class="fw-bold mb-1">Komposisi Resep: @Model.NamaPaket</h2>
+    <p class="text-muted mb-0">Tentukan takaran bahan baku per 1 porsi paket makanan (tabel <code>detail_paket_resep</code>).</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card-caterin p-4">
+            <h5 class="fw-bold mb-3">Tambah Bahan ke Paket</h5>
+            <form asp-action="TambahKomposisi" method="post">
+                <input type="hidden" name="paketId" value="@Model.Id" />
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Pilih Bahan Baku</label>
+                    <select name="resepId" class="form-select" required>
+                        <option value="">-- Pilih bahan baku --</option>
+                        @foreach (var b in semuaBahan)
+                        {
+                            <option value="@b.Id">@b.NamaBahan (@b.Satuan)</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jumlah Kebutuhan per 1 Porsi</label>
+                    <input type="number" step="0.001" name="jumlahKebutuhan" class="form-control" placeholder="Contoh: 0.150" required />
+                    <small class="text-muted">Misal: 0.150 kg beras per 1 porsi nasi box.</small>
+                </div>
+                <button type="submit" class="btn btn-caterin w-100">Simpan Takaran</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card-caterin p-4">
+            <h5 class="fw-bold mb-3">Daftar Bahan Dibutuhkan (Per 1 Porsi)</h5>
+            @if (!Model.DetailReseps.Any())
+            {
+                <p class="text-muted small">Belum ada bahan baku yang ditambahkan ke paket ini.</p>
+            }
+            else
+            {
+                <table class="table align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Nama Bahan</th>
+                            <th>Takaran / Porsi</th>
+                            <th class="text-end">Hapus</th>
+                        </tr>
+                    </thead>
+                    <tbody class="small">
+                        @foreach (var d in Model.DetailReseps)
+                        {
+                            <tr>
+                                <td class="fw-bold">@d.ResepBaku?.NamaBahan</td>
+                                <td>@d.JumlahKebutuhan.ToString("N3") @d.ResepBaku?.Satuan</td>
+                                <td class="text-end">
+                                    <form asp-action="HapusKomposisi" method="post" class="m-0">
+                                        <input type="hidden" name="id" value="@d.Id" />
+                                        <input type="hidden" name="paketId" value="@Model.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>

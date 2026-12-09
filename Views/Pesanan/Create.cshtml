@@ -1,0 +1,94 @@
+@{
+    ViewData["Title"] = "Catat Pemesanan";
+    var pelanggans = ViewBag.Pelanggans as List<CaterinPro.Models.Pelanggan> ?? new List<CaterinPro.Models.Pelanggan>();
+    var pakets = ViewBag.Pakets as List<CaterinPro.Models.PaketMakanan> ?? new List<CaterinPro.Models.PaketMakanan>();
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary mb-2">
+        <i class="bi bi-arrow-left me-1"></i> Kembali
+    </a>
+    <h2 class="fw-bold mb-1">Catat Pemesanan Baru</h2>
+    <p class="text-muted mb-0">Input transaksi pelanggan ke dalam tabel <code>pemesanan</code> dan <code>detail_pemesanan</code>.</p>
+</div>
+
+<div class="card-caterin p-4" style="max-width: 720px;">
+    @if (!pelanggans.Any() || !pakets.Any())
+    {
+        <div class="alert alert-warning small">
+            Pastikan Anda sudah menambahkan minimal 1 data <strong>Pelanggan</strong> dan 1 <strong>Paket Makanan</strong> sebelum mencatat pemesanan.
+        </div>
+    }
+
+    <form asp-action="Create" method="post">
+        <div class="mb-3">
+            <label class="form-label small fw-semibold">Pilih Pelanggan</label>
+            <select name="pelangganId" id="selectPelanggan" class="form-select" required onchange="isiAlamat()">
+                <option value="">-- Pilih pelanggan --</option>
+                @foreach (var p in pelanggans)
+                {
+                    <option value="@p.Id" data-alamat="@p.Alamat">@p.NamaPelanggan (@p.NoTelepon)</option>
+                }
+            </select>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Paket Makanan</label>
+                <select name="paketId" id="selectPaket" class="form-select" required onchange="hitungSubtotal()">
+                    <option value="" data-harga="0">-- Pilih paket makanan --</option>
+                    @foreach (var m in pakets)
+                    {
+                        <option value="@m.Id" data-harga="@m.Harga">@m.NamaPaket - Rp@(m.Harga.ToString("N0"))/porsi</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Jumlah Pesanan (Porsi / Box)</label>
+                <input type="number" name="jumlahPesanan" id="inputJumlah" class="form-control" value="20" min="1" required oninput="hitungSubtotal()" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label small fw-semibold">Tanggal &amp; Jam Pengiriman</label>
+            <input type="datetime-local" name="tanggalPengiriman" class="form-control" value="@DateTime.Now.AddDays(1).ToString("yyyy-MM-ddTHH:mm")" required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label small fw-semibold">Alamat Pengiriman</label>
+            <textarea name="alamatPengiriman" id="inputAlamat" class="form-control" rows="2" required></textarea>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label small fw-semibold">Catatan Khusus (Opsional)</label>
+            <input type="text" name="catatan" class="form-control" placeholder="Contoh: Sambal dipisah, antar ke lobi utama" />
+        </div>
+
+        <div class="p-3 bg-success-subtle rounded-3 d-flex justify-content-between align-items-center mb-4">
+            <span class="fw-semibold text-success">Estimasi Subtotal:</span>
+            <span class="fs-5 fw-bold text-success" id="labelSubtotal">Rp0</span>
+        </div>
+
+        <button type="submit" class="btn btn-caterin w-100 py-2">Simpan Pemesanan</button>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function isiAlamat() {
+            const sel = document.getElementById('selectPelanggan');
+            const opt = sel.options[sel.selectedIndex];
+            if (opt && opt.dataset.alamat) {
+                document.getElementById('inputAlamat').value = opt.dataset.alamat;
+            }
+        }
+
+        function hitungSubtotal() {
+            const sel = document.getElementById('selectPaket');
+            const harga = parseFloat(sel.options[sel.selectedIndex]?.dataset.harga || 0);
+            const qty = parseInt(document.getElementById('inputJumlah').value || 0);
+            const total = harga * qty;
+            document.getElementById('labelSubtotal').innerText = 'Rp' + total.toLocaleString('id-ID');
+        }
+    </script>
+}

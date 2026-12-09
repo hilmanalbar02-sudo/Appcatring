@@ -1,0 +1,290 @@
+@model IEnumerable<CaterinPro.Models.PaketMakanan>
+@{
+    ViewData["Title"] = "Menu catering";
+    string selectedKategori = ViewBag.SelectedKategori ?? "Semua";
+    string currentSort = ViewBag.Sort ?? "terbaru";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+            MASTER DATA PAKET MAKANAN
+        </div>
+        <h2 class="fw-bold mb-1">Menu catering</h2>
+        <p class="text-muted mb-0">Kelola daftar paket makanan, deskripsi menu, dan harga jual catering.</p>
+    </div>
+    <button type="button" class="btn btn-caterin" data-bs-toggle="modal" data-bs-target="#modalTambahMenu">
+        <i class="bi bi-plus-lg me-1"></i> Tambah paket
+    </button>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show small rounded-3">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show small rounded-3">
+        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="card-caterin p-3 h-100">
+            <div class="small text-muted fw-medium mb-2">Total paket</div>
+            <h3 class="fw-bold mb-1">@ViewBag.TotalPaket</h3>
+            <small class="text-muted">Tersimpan</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card-caterin p-3 h-100">
+            <div class="small text-muted fw-medium mb-2">Terhubung resep</div>
+            <h3 class="fw-bold mb-1">@ViewBag.PaketDenganResep</h3>
+            <small class="text-muted">Memiliki takaran bahan baku</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card-caterin p-3 h-100">
+            <div class="small text-muted fw-medium mb-2">Kategori</div>
+            <h3 class="fw-bold mb-1">@ViewBag.JumlahKategori</h3>
+            <small class="text-muted">Jenis penyajian catering</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card-caterin p-3 h-100">
+            <div class="small text-muted fw-medium mb-2">Rata-rata harga</div>
+            <h3 class="fw-bold mb-1">Rp@(((decimal)ViewBag.RataRataHarga).ToString("N0"))</h3>
+            <small class="text-muted">Per porsi / paket</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-3">
+        <div class="card-caterin p-3">
+            <h6 class="fw-bold mb-3">Kategori paket</h6>
+            <div class="list-group list-group-flush small">
+                <a asp-action="Index" asp-route-kategori="Semua" class="list-group-item list-group-item-action border-0 rounded-2 d-flex justify-content-between @(selectedKategori == "Semua" ? "bg-success-subtle text-success fw-semibold" : "")">
+                    <span>Semua paket</span><span>@ViewBag.CountSemua</span>
+                </a>
+                <a asp-action="Index" asp-route-kategori="Nasi box" class="list-group-item list-group-item-action border-0 rounded-2 d-flex justify-content-between @(selectedKategori == "Nasi box" ? "bg-success-subtle text-success fw-semibold" : "")">
+                    <span>Nasi box</span><span>@ViewBag.CountNasiBox</span>
+                </a>
+                <a asp-action="Index" asp-route-kategori="Prasmanan" class="list-group-item list-group-item-action border-0 rounded-2 d-flex justify-content-between @(selectedKategori == "Prasmanan" ? "bg-success-subtle text-success fw-semibold" : "")">
+                    <span>Prasmanan</span><span>@ViewBag.CountPrasmanan</span>
+                </a>
+                <a asp-action="Index" asp-route-kategori="Snack box" class="list-group-item list-group-item-action border-0 rounded-2 d-flex justify-content-between @(selectedKategori == "Snack box" ? "bg-success-subtle text-success fw-semibold" : "")">
+                    <span>Snack box</span><span>@ViewBag.CountSnackBox</span>
+                </a>
+                <a asp-action="Index" asp-route-kategori="Tumpeng" class="list-group-item list-group-item-action border-0 rounded-2 d-flex justify-content-between @(selectedKategori == "Tumpeng" ? "bg-success-subtle text-success fw-semibold" : "")">
+                    <span>Tumpeng</span><span>@ViewBag.CountTumpeng</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h5 class="fw-bold mb-0">Katalog Paket Makanan</h5>
+                <small class="text-muted">@Model.Count() paket ditemukan</small>
+            </div>
+            <form method="get" class="d-flex gap-2">
+                <input type="hidden" name="kategori" value="@selectedKategori" />
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Cari nama paket..." />
+                <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                    @if (currentSort == "terbaru") { <option value="terbaru" selected>Terbaru</option> } else { <option value="terbaru">Terbaru</option> }
+                    @if (currentSort == "termurah") { <option value="termurah" selected>Harga terendah</option> } else { <option value="termurah">Harga terendah</option> }
+                    @if (currentSort == "termahal") { <option value="termahal" selected>Harga tertinggi</option> } else { <option value="termahal">Harga tertinggi</option> }
+                </select>
+            </form>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="card-caterin p-5 text-center">
+                <i class="bi bi-journal-plus fs-1 text-success d-block mb-2"></i>
+                <h5 class="fw-bold mb-1">Belum ada paket makanan</h5>
+                <p class="text-muted small mb-3">Katalog masih 0%. Tambahkan paket makanan pertama Anda sekarang.</p>
+                <button type="button" class="btn btn-caterin btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambahMenu">
+                    <i class="bi bi-plus-lg me-1"></i> Tambah paket
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var item in Model)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <div class="card-caterin h-100 overflow-hidden d-flex flex-column">
+                            @if (!string.IsNullOrEmpty(item.FotoUrl))
+                            {
+                                <img src="@item.FotoUrl" alt="@item.NamaPaket" class="w-100" style="height: 170px; object-fit: cover;">
+                            }
+                            else
+                            {
+                                <div class="w-100 d-flex flex-column align-items-center justify-content-center text-success"
+                                     style="height: 170px; background: linear-gradient(135deg, #E8F5EE 0%, #D1FAE5 100%);">
+                                    <i class="bi bi-egg-fried fs-1"></i>
+                                    <small class="fw-medium mt-1">@item.Kategori</small>
+                                </div>
+                            }
+
+                            <div class="p-3 d-flex flex-column flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="text-uppercase text-success fw-bold" style="font-size: 0.7rem;">@item.Kategori</span>
+                                    <span class="badge bg-light text-dark border">@item.DetailReseps.Count bahan</span>
+                                </div>
+                                <h6 class="fw-bold mb-1">@item.NamaPaket</h6>
+                                <p class="text-muted small flex-grow-1 mb-3">@item.Deskripsi</p>
+
+                                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="fw-bold fs-6">Rp@(item.Harga.ToString("N0"))</span>
+                                        <small class="text-muted">/ porsi</small>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-1">
+                                        <a asp-controller="Resep" asp-action="Komposisi" asp-route-paketId="@item.Id"
+                                           class="btn btn-sm btn-outline-secondary" title="Atur Resep Bahan Baku">
+                                            <i class="bi bi-list-check"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-success"
+                                                data-id="@item.Id"
+                                                data-nama="@item.NamaPaket"
+                                                data-kategori="@item.Kategori"
+                                                data-deskripsi="@item.Deskripsi"
+                                                data-harga="@item.Harga"
+                                                onclick="bukaModalEdit(this)" title="Edit paket">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form asp-action="Delete" method="post" class="m-0"
+                                              onsubmit="return confirm('Yakin ingin menghapus paket @item.NamaPaket?');">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus paket">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal Tambah Paket -->
+<div class="modal fade" id="modalTambahMenu" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0">
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Tambah Paket Makanan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Nama Paket</label>
+                        <input type="text" name="NamaPaket" class="form-control" placeholder="Contoh: Nasi Box Ayam Bakar" required />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Kategori</label>
+                            <select name="Kategori" class="form-select">
+                                <option value="Nasi box">Nasi box</option>
+                                <option value="Prasmanan">Prasmanan</option>
+                                <option value="Snack box">Snack box</option>
+                                <option value="Tumpeng">Tumpeng</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Harga Jual (Rp)</label>
+                            <input type="number" name="Harga" class="form-control" value="35000" required />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Deskripsi Lauk &amp; Isian</label>
+                        <textarea name="Deskripsi" class="form-control" rows="2" required></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Foto Makanan (Opsional)</label>
+                        <input type="file" name="fotoFile" class="form-control" accept="image/*" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-caterin">Simpan Paket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit Paket -->
+<div class="modal fade" id="modalEditMenu" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0">
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="Id" id="editId" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Edit Paket Makanan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Nama Paket</label>
+                        <input type="text" name="NamaPaket" id="editNamaPaket" class="form-control" required />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Kategori</label>
+                            <select name="Kategori" id="editKategori" class="form-select">
+                                <option value="Nasi box">Nasi box</option>
+                                <option value="Prasmanan">Prasmanan</option>
+                                <option value="Snack box">Snack box</option>
+                                <option value="Tumpeng">Tumpeng</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Harga Jual (Rp)</label>
+                            <input type="number" name="Harga" id="editHarga" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Deskripsi Lauk &amp; Isian</label>
+                        <textarea name="Deskripsi" id="editDeskripsi" class="form-control" rows="2" required></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Ganti Foto Makanan (Opsional)</label>
+                        <input type="file" name="fotoFile" class="form-control" accept="image/*" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-caterin">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function bukaModalEdit(btn) {
+            document.getElementById('editId').value = btn.dataset.id;
+            document.getElementById('editNamaPaket').value = btn.dataset.nama;
+            document.getElementById('editKategori').value = btn.dataset.kategori;
+            document.getElementById('editDeskripsi').value = btn.dataset.deskripsi;
+            document.getElementById('editHarga').value = btn.dataset.harga;
+            new bootstrap.Modal(document.getElementById('modalEditMenu')).show();
+        }
+    </script>
+}

@@ -1,0 +1,354 @@
+﻿@using Microsoft.EntityFrameworkCore
+@using System.Text.Json
+@inject CaterinPro.Data.AppDbContext _context
+@{
+    ViewData["Title"] = "Dashboard Admin";
+
+    var totalPaket = await _context.PaketMakanans.CountAsync();
+    var totalPelanggan = await _context.Pelanggans.CountAsync();
+    var pesananBaru = await _context.Pemesanans.CountAsync(p => p.StatusPesanan == "Menunggu" || p.StatusPesanan == "Diproses");
+    var totalOmzet = await _context.DetailPemesanans
+        .Where(d => d.Pemesanan != null && d.Pemesanan.StatusPesanan != "Dibatalkan")
+        .SumAsync(d => (decimal?)d.Subtotal) ?? 0m;
+
+    var pesananTerbaru = await _context.Pemesanans
+        .Include(p => p.Pelanggan)
+        .Include(p => p.DetailPemesanans)
+            .ThenInclude(d => d.PaketMakanan)
+        .OrderByDescending(p => p.TanggalPesan)
+        .Take(6)
+        .ToListAsync();
+
+    // Data Kurva Pendapatan 7 Hari Terakhir
+    var tujuhHariLalu = DateTime.Today.AddDays(-6);
+    var dataHarian = await _context.Pemesanans
+        .Include(p => p.DetailPemesanans)
+        .Where(p => p.StatusPesanan != "Dibatalkan" && p.TanggalPengiriman.Date >= tujuhHariLalu)
+        .ToListAsync();
+
+    var labelTanggal = new List<string>();
+    var nilaiOmzetHarian = new List<decimal>();
+
+    for (int i = 0; i < 7; i++)
+    {
+        var tgl = tujuhHariLalu.AddDays(i);
+        labelTanggal.Add(tgl.ToString("dd MMM"));
+        var omzetHariIni = dataHarian
+            .Where(p => p.TanggalPengiriman.Date == tgl.Date)
+            .Sum(p => p.DetailPemesanans.Sum(d => d.Subtotal));
+        nilaiOmzetHarian.Add(omzetHariIni);
+    }
+}
+
+<style>
+    .hero-admin {
+        background: linear-gradient(135deg, #0F3E28 0%, #197B4E 60%, #229963 100%);
+        border-radius: 20px;
+        padding: 2.25rem 2.5rem;
+        color: #FFFFFF;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 12px 30px rgba(25, 123, 78, 0.16);
+    }
+    .hero-admin::after {
+        content: "";
+        position: absolute;
+        right: -50px;
+        top: -50px;
+        width: 240px;
+        height: 240px;
+        background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 70%);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+    .kpi-card-modern {
+        background: #FFFFFF;
+        border: 1px solid #EEF2F6;
+        border-radius: 18px;
+        padding: 1.4rem;
+        transition: all 0.25s ease;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
+    }
+    .kpi-card-modern:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 28px rgba(15, 23, 42, 0.07);
+        border-color: #D1FAE5;
+    }
+    .kpi-icon-box {
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+    }
+    .panel-modern {
+        background: #FFFFFF;
+        border: 1px solid #EEF2F6;
+        border-radius: 18px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
+    }
+    .quick-action-card {
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 1rem;
+        text-decoration: none;
+        color: #1E293B;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        background: #FAFDFB;
+    }
+    .quick-action-card:hover {
+        background: #E8F5EE;
+        border-color: #197B4E;
+        color: #135436;
+        transform: translateX(4px);
+    }
+</style>
+
+<!-- Hero Banner Admin -->
+<div class="hero-admin mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+            <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-1 mb-2 fw-semibold" style="font-size: 0.78rem;">
+                <i class="bi bi-shield-lock me-1"></i> Panel Kontrol Manajemen
+            </span>
+            <h2 class="fw-bold mb-1">Selamat Datang, @(User.Identity?.Name ?? "Admin")!</h2>
+            <p class="mb-0 opacity-75" style="font-size: 0.95rem;">
+                Ringkasan operasional usaha catering, tren pendapatan mingguan, dan pesanan masuk.
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end d-flex flex-wrap justify-content-lg-end gap-2">
+            <a asp-controller="Pesanan" asp-action="Index" class="btn btn-light text-success fw-bold px-3 py-2 rounded-pill shadow-sm">
+                <i class="bi bi-bag-check me-1"></i> Kelola Pesanan
+            </a>
+            <a asp-controller="Laporan" asp-action="Index" class="btn btn-outline-light fw-semibold px-3 py-2 rounded-pill">
+                <i class="bi bi-file-earmark-bar-graph me-1"></i> Laporan
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 4 Kartu KPI Utama -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card-modern h-100 d-flex align-items-center gap-3">
+            <div class="kpi-icon-box bg-success-subtle text-success">
+                <i class="bi bi-wallet2"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Total Pendapatan</div>
+                <div class="fs-5 fw-bold text-dark">Rp@(totalOmzet.ToString("N0"))</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card-modern h-100 d-flex align-items-center gap-3">
+            <div class="kpi-icon-box bg-warning-subtle text-warning-emphasis">
+                <i class="bi bi-bell"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Pesanan Perlu Proses</div>
+                <div class="fs-5 fw-bold text-dark">@pesananBaru <span class="fs-6 fw-normal text-muted">pesanan</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card-modern h-100 d-flex align-items-center gap-3">
+            <div class="kpi-icon-box bg-primary-subtle text-primary">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Paket Menu Aktif</div>
+                <div class="fs-5 fw-bold text-dark">@totalPaket <span class="fs-6 fw-normal text-muted">paket</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card-modern h-100 d-flex align-items-center gap-3">
+            <div class="kpi-icon-box bg-info-subtle text-info-emphasis">
+                <i class="bi bi-people"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Total Pelanggan</div>
+                <div class="fs-5 fw-bold text-dark">@totalPelanggan <span class="fs-6 fw-normal text-muted">akun</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grafik Kurva Tren Pendapatan & Menu Pintasan -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="panel-modern h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Kurva Tren Pendapatan (7 Hari Terakhir)</h5>
+                    <small class="text-muted">Grafik pergerakan omzet harian berdasarkan jadwal pengiriman</small>
+                </div>
+                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">Real-time</span>
+            </div>
+            <div style="height: 270px;">
+                <canvas id="kurvaPendapatanChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel-modern h-100">
+            <h5 class="fw-bold mb-1">Akses Cepat Admin</h5>
+            <p class="text-muted small mb-3">Navigasi cepat ke modul pengelolaan harian</p>
+
+            <div class="d-flex flex-column gap-2">
+                <a asp-controller="Menu" asp-action="Index" class="quick-action-card">
+                    <div class="rounded-3 bg-success text-white p-2"><i class="bi bi-egg-fried"></i></div>
+                    <div>
+                        <div class="fw-bold small">Kelola Menu Catering</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Tambah atau ubah harga paket</div>
+                    </div>
+                </a>
+                <a asp-controller="Resep" asp-action="Index" class="quick-action-card">
+                    <div class="rounded-3 bg-warning text-dark p-2"><i class="bi bi-basket"></i></div>
+                    <div>
+                        <div class="fw-bold small">Bahan Baku &amp; Resep</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Atur takaran bahan tiap paket</div>
+                    </div>
+                </a>
+                <a asp-controller="Pesanan" asp-action="Index" class="quick-action-card">
+                    <div class="rounded-3 bg-primary text-white p-2"><i class="bi bi-truck"></i></div>
+                    <div>
+                        <div class="fw-bold small">Update Status Pesanan</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Proses masak &amp; pengiriman</div>
+                    </div>
+                </a>
+                <a asp-controller="Laporan" asp-action="Index" class="quick-action-card">
+                    <div class="rounded-3 bg-dark text-white p-2"><i class="bi bi-printer"></i></div>
+                    <div>
+                        <div class="fw-bold small">Cetak Laporan Keuangan</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Rekap omzet &amp; unduh PDF</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabel Pesanan Terbaru -->
+<div class="panel-modern">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">Pesanan Pelanggan Terbaru</h5>
+            <small class="text-muted">6 transaksi pemesanan terakhir yang masuk ke sistem</small>
+        </div>
+        <a asp-controller="Pesanan" asp-action="Index" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
+            Lihat Semua
+        </a>
+    </div>
+
+    @if (!pesananTerbaru.Any())
+    {
+        <div class="text-center py-5 text-muted small">Belum ada pesanan yang masuk.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th>ID</th>
+                        <th>Pelanggan</th>
+                        <th>Paket Menu</th>
+                        <th>Tgl Kirim</th>
+                        <th>Status</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    @foreach (var item in pesananTerbaru)
+                    {
+                        var paket = string.Join(", ", item.DetailPemesanans.Select(d => d.PaketMakanan?.NamaPaket));
+                        var total = item.DetailPemesanans.Sum(d => d.Subtotal);
+                        var badge = item.StatusPesanan switch
+                        {
+                            "Selesai" => "bg-success-subtle text-success",
+                            "Dikirim" => "bg-info-subtle text-info-emphasis",
+                            "Diproses" => "bg-primary-subtle text-primary",
+                            "Dibatalkan" => "bg-danger-subtle text-danger",
+                            _ => "bg-warning-subtle text-warning-emphasis"
+                        };
+
+                        <tr>
+                            <td class="fw-bold">#ORD-@item.Id</td>
+                            <td class="fw-semibold">@(item.Pelanggan?.NamaPelanggan ?? "-")</td>
+                            <td>@paket</td>
+                            <td>@item.TanggalPengiriman.ToString("dd MMM yyyy")</td>
+                            <td><span class="badge @badge rounded-pill px-2 py-1">@item.StatusPesanan</span></td>
+                            <td class="text-end fw-bold text-success">Rp@(total.ToString("N0"))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        const ctx = document.getElementById('kurvaPendapatanChart').getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+        gradient.addColorStop(0, 'rgba(25, 123, 78, 0.28)');
+        gradient.addColorStop(1, 'rgba(25, 123, 78, 0.0)');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(labelTanggal)),
+                datasets: [{
+                    label: 'Pendapatan (Rp)',
+                    data: @Html.Raw(JsonSerializer.Serialize(nilaiOmzetHarian)),
+                    borderColor: '#197B4E',
+                    backgroundColor: gradient,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#FFFFFF',
+                    pointBorderColor: '#197B4E',
+                    pointBorderWidth: 2.5,
+                    pointRadius: 5,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return 'Rp' + Number(context.raw).toLocaleString('id-ID');
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#F1F5F9' },
+                        ticks: {
+                            callback: function (value) {
+                                return 'Rp' + Number(value).toLocaleString('id-ID');
+                            }
+                        }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    </script>
+}

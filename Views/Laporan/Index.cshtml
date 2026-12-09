@@ -1,0 +1,221 @@
+@model IEnumerable<CaterinPro.Models.Pemesanan>
+@{
+    ViewData["Title"] = "Laporan Penjualan & Pemesanan";
+    decimal totalPendapatan = ViewBag.TotalPendapatan ?? 0m;
+    int totalPorsi = ViewBag.TotalPorsi ?? 0;
+    int totalTransaksi = ViewBag.TotalTransaksi ?? 0;
+    string tglMulai = ViewBag.TanggalMulai ?? "";
+    string tglSelesai = ViewBag.TanggalSelesai ?? "";
+    string? statusAktif = ViewBag.StatusAktif;
+    var rekapPaket = ViewBag.RekapPaket as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+}
+
+<style>
+    .hero-laporan {
+        background: linear-gradient(135deg, #0F3E28 0%, #197B4E 60%, #229963 100%);
+        border-radius: 20px;
+        padding: 2rem 2.5rem;
+        color: #FFFFFF;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 12px 30px rgba(25, 123, 78, 0.16);
+    }
+    .panel-laporan {
+        background: #FFFFFF;
+        border: 1px solid #EEF2F6;
+        border-radius: 18px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
+    }
+    @@media print {
+        .no-print, nav, header, footer {
+            display: none !important;
+        }
+        .hero-laporan {
+            background: #FFFFFF !important;
+            color: #000000 !important;
+            box-shadow: none !important;
+            border: 1px solid #CBD5E1 !important;
+            padding: 1rem !important;
+        }
+        .panel-laporan {
+            box-shadow: none !important;
+            border: 1px solid #CBD5E1 !important;
+        }
+    }
+</style>
+
+<!-- Hero Banner Laporan -->
+<div class="hero-laporan mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-1 mb-2 fw-semibold no-print" style="font-size: 0.78rem;">
+                <i class="bi bi-graph-up-arrow me-1"></i> Modul Administrasi &amp; Keuangan
+            </span>
+            <h2 class="fw-bold mb-1">Laporan Penjualan &amp; Pemesanan</h2>
+            <p class="mb-0 opacity-75">
+                Periode pengiriman: <strong>@DateTime.Parse(tglMulai).ToString("dd MMM yyyy")</strong> s/d <strong>@DateTime.Parse(tglSelesai).ToString("dd MMM yyyy")</strong>
+            </p>
+        </div>
+        <button type="button" onclick="window.print()" class="btn btn-light text-success fw-bold px-4 py-2 rounded-pill shadow-sm no-print">
+            <i class="bi bi-printer me-2"></i> Cetak Laporan / PDF
+        </button>
+    </div>
+</div>
+
+<!-- Form Filter Tanggal & Status -->
+<div class="panel-laporan mb-4 no-print">
+    <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Dari Tanggal Kirim</label>
+            <input type="date" name="tanggalMulai" value="@tglMulai" class="form-control rounded-3" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Sampai Tanggal Kirim</label>
+            <input type="date" name="tanggalSelesai" value="@tglSelesai" class="form-control rounded-3" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Status Pesanan</label>
+            <select name="status" class="form-select rounded-3">
+                <option value="">Semua Status</option>
+                <option value="Menunggu" selected="@(statusAktif == "Menunggu")">Menunggu</option>
+                <option value="Diproses" selected="@(statusAktif == "Diproses")">Diproses</option>
+                <option value="Dikirim" selected="@(statusAktif == "Dikirim")">Dikirim</option>
+                <option value="Selesai" selected="@(statusAktif == "Selesai")">Selesai</option>
+                <option value="Dibatalkan" selected="@(statusAktif == "Dibatalkan")">Dibatalkan</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-success fw-semibold rounded-3 w-100">
+                <i class="bi bi-funnel me-1"></i> Tampilkan
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-3">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Kartu Ringkasan KPI -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="panel-laporan d-flex align-items-center gap-3 h-100">
+            <div class="rounded-4 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                <i class="bi bi-cash-stack fs-4"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Total Pendapatan (Valid)</div>
+                <div class="fs-4 fw-bold text-success">Rp@(totalPendapatan.ToString("N0"))</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="panel-laporan d-flex align-items-center gap-3 h-100">
+            <div class="rounded-4 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                <i class="bi bi-receipt fs-4"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Total Pesanan Masuk</div>
+                <div class="fs-4 fw-bold text-dark">@totalTransaksi <span class="fs-6 fw-normal text-muted">transaksi</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="panel-laporan d-flex align-items-center gap-3 h-100">
+            <div class="rounded-4 bg-warning-subtle text-warning-emphasis d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                <i class="bi bi-box2-heart fs-4"></i>
+            </div>
+            <div>
+                <div class="small text-muted">Total Porsi Terjual</div>
+                <div class="fs-4 fw-bold text-dark">@totalPorsi.ToString("N0") <span class="fs-6 fw-normal text-muted">porsi</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rekapitulasi Per Paket Menu -->
+@if (rekapPaket.Any())
+{
+    <div class="panel-laporan mb-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-award text-success me-1"></i> Rekapitulasi Penjualan per Paket Menu</h6>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th>Nama Paket Catering</th>
+                        <th class="text-end">Total Porsi</th>
+                        <th class="text-end">Total Omzet</th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    @foreach (var pkt in rekapPaket)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@pkt.NamaPaket</td>
+                            <td class="text-end">@(((int)pkt.TotalPorsi).ToString("N0")) porsi</td>
+                            <td class="text-end fw-bold text-success">Rp@(((decimal)pkt.TotalPendapatan).ToString("N0"))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Tabel Rincian Transaksi -->
+<div class="panel-laporan">
+    <h6 class="fw-bold mb-3"><i class="bi bi-list-ul text-success me-1"></i> Rincian Transaksi Pemesanan</h6>
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5 text-muted small">
+            Tidak ada data transaksi pada rentang tanggal yang dipilih.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th>ID</th>
+                        <th>Tgl Kirim</th>
+                        <th>Pelanggan</th>
+                        <th>Paket Dipesan</th>
+                        <th class="text-center">Porsi</th>
+                        <th>Status</th>
+                        <th class="text-end">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    @foreach (var item in Model)
+                    {
+                        var porsi = item.DetailPemesanans.Sum(d => d.JumlahPesanan);
+                        var subtotal = item.DetailPemesanans.Sum(d => d.Subtotal);
+                        var paket = string.Join(", ", item.DetailPemesanans.Select(d => d.PaketMakanan?.NamaPaket));
+
+                        <tr>
+                            <td class="fw-bold">#ORD-@item.Id</td>
+                            <td>@item.TanggalPengiriman.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <div class="fw-semibold">@(item.Pelanggan?.NamaPelanggan ?? "-")</div>
+                                <small class="text-muted">@(item.Pelanggan?.NoTelepon ?? "")</small>
+                            </td>
+                            <td>@paket</td>
+                            <td class="text-center">@porsi</td>
+                            <td>
+                                <span class="badge bg-light text-dark border rounded-pill px-2">@item.StatusPesanan</span>
+                            </td>
+                            <td class="text-end fw-bold">Rp@(subtotal.ToString("N0"))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold small">
+                    <tr>
+                        <td colspan="4" class="text-end">TOTAL (PESANAN VALID):</td>
+                        <td class="text-center">@totalPorsi</td>
+                        <td></td>
+                        <td class="text-end text-success fs-6">Rp@(totalPendapatan.ToString("N0"))</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,184 @@
+@model IEnumerable<CaterinPro.Models.ResepBaku>
+@{
+    ViewData["Title"] = "Bahan & Resep";
+    DateTime targetTanggal = ViewBag.TargetTanggal ?? DateTime.Today.AddDays(1);
+    var rekap = ViewBag.RekapKebutuhan as List<CaterinPro.Controllers.RekapBahanViewModel> ?? new List<CaterinPro.Controllers.RekapBahanViewModel>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+            GUDANG BAHAN BAKU &amp; PERENCANAAN BELANJA
+        </div>
+        <h2 class="fw-bold mb-1">Bahan Baku &amp; Resep</h2>
+        <p class="text-muted mb-0">Kelola stok bahan mentah (resep_baku) dan hitung otomatis kebutuhan belanja dapur.</p>
+    </div>
+    <button type="button" class="btn btn-caterin" data-bs-toggle="modal" data-bs-target="#modalTambahBahan">
+        <i class="bi bi-plus-lg me-1"></i> Tambah bahan baku
+    </button>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show small rounded-3">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card-caterin p-4 h-100">
+            <h5 class="fw-bold mb-1">Stok Bahan Baku</h5>
+            <p class="text-muted small mb-3">Data master dari tabel <code></code></p>
+
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-basket fs-2 d-block mb-2"></i>
+                    <div class="fw-semibold">Belum ada data bahan baku</div>
+                    <small>Tambahkan bahan seperti Beras, Ayam, Minyak Goreng, dll.</small>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Nama Bahan</th>
+                                <th>Satuan</th>
+                                <th>Stok Gudang</th>
+                                <th class="text-end">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@item.NamaBahan</td>
+                                    <td>@item.Satuan</td>
+                                    <td>
+                                        <form asp-action="UpdateStok" method="post" class="d-flex gap-1" style="max-width: 140px;">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input type="number" step="0.01" name="stok" value="@item.Stok.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" />
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Simpan stok">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td class="text-end">
+                                        <form asp-action="DeleteBahan" method="post" class="m-0" onsubmit="return confirm('Hapus bahan @item.NamaBahan?');">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card-caterin p-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Kalkulator Belanja Otomatis</h5>
+                    <small class="text-muted">Agregasi LINQ dari pesanan tanggal kirim terpilih (@ViewBag.JumlahPesananTarget pesanan)</small>
+                </div>
+                <form method="get" class="d-flex gap-1">
+                    <input type="date" name="tanggalKirim" value="@targetTanggal.ToString("yyyy-MM-dd")" class="form-control form-control-sm" onchange="this.form.submit()" />
+                </form>
+            </div>
+
+            @if (!rekap.Any())
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-calculator fs-2 d-block mb-2"></i>
+                    <div class="fw-semibold">Tidak ada kebutuhan bahan pada tanggal ini</div>
+                    <small>Pastikan sudah ada pesanan pada tanggal kirim tersebut dan paket sudah diatur komposisi resepnya.</small>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Bahan Baku</th>
+                                <th>Total Butuh</th>
+                                <th>Stok</th>
+                                <th>Wajib Beli</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            @foreach (var r in rekap)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@r.NamaBahan</td>
+                                    <td>@r.TotalKebutuhan.ToString("N2") @r.Satuan</td>
+                                    <td>@r.StokTersedia.ToString("N2") @r.Satuan</td>
+                                    <td>
+                                        @if (r.KekuranganBelanja > 0)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger">+@r.KekuranganBelanja.ToString("N2") @r.Satuan</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success-subtle text-success">Stok Cukup</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Bahan Baku -->
+<div class="modal fade" id="modalTambahBahan" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0">
+            <form asp-action="CreateBahan" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Tambah Bahan Baku</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Nama Bahan Baku</label>
+                        <input type="text" name="NamaBahan" class="form-control" placeholder="Contoh: Beras Pandan Wangi" required />
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Satuan</label>
+                            <select name="Satuan" class="form-select">
+                                <option value="kg">kg</option>
+                                <option value="gram">gram</option>
+                                <option value="liter">liter</option>
+                                <option value="pcs">pcs</option>
+                                <option value="ekor">ekor</option>
+                                <option value="butir">butir</option>
+                                <option value="bungkus">bungkus</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Stok Awal</label>
+                            <input type="number" step="0.01" name="Stok" class="form-control" value="0" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-caterin">Simpan Bahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

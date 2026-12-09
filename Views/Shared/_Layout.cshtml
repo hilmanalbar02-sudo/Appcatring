@@ -1,0 +1,172 @@
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    bool isAdmin = User.IsInRole("Admin");
+    bool isPelanggan = User.IsInRole("Pelanggan");
+    var userName = User.Identity?.Name ?? (isAdmin ? "Admin" : "Pelanggan");
+    var initials = string.Join("", userName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0])).ToUpper();
+    if (string.IsNullOrEmpty(initials)) { initials = isAdmin ? "AD" : "PL"; }
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Caterin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --caterin-green: #197B4E;
+            --caterin-green-hover: #13613D;
+            --caterin-green-light: #E8F5EE;
+            --caterin-bg: #F6F8F7;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--caterin-bg);
+            color: #1E293B;
+        }
+        .navbar-caterin {
+            background-color: #FFFFFF;
+            border-bottom: 1px solid #E2E8F0;
+            padding: 0.75rem 1.5rem;
+        }
+        .brand-logo {
+            font-weight: 800;
+            font-size: 1.45rem;
+            color: var(--caterin-green);
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+        .brand-dot {
+            color: #F59E0B;
+        }
+        .nav-pill-caterin {
+            color: #64748B;
+            font-weight: 500;
+            font-size: 0.92rem;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .nav-pill-caterin:hover {
+            color: var(--caterin-green);
+            background-color: #F1F5F9;
+        }
+        .nav-pill-caterin.active {
+            background-color: var(--caterin-green-light);
+            color: var(--caterin-green);
+            font-weight: 600;
+        }
+        .btn-caterin {
+            background-color: var(--caterin-green);
+            color: #FFFFFF;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 0.5rem 1.1rem;
+            border: none;
+        }
+        .btn-caterin:hover {
+            background-color: var(--caterin-green-hover);
+            color: #FFFFFF;
+        }
+        .card-caterin {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        @@media print {
+            .navbar-caterin {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar-caterin sticky-top">
+        <div class="container-fluid d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-4">
+                <a class="brand-logo" asp-controller="@(isPelanggan ? "Katalog" : "Home")" asp-action="Index">
+                    caterin<span class="brand-dot">•</span>
+                </a>
+
+                <nav class="d-none d-lg-flex align-items-center gap-2">
+                    @if (isAdmin)
+                    {
+                        <a class="nav-pill-caterin @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">
+                            <i class="bi bi-grid-1x2 me-1"></i> Dashboard
+                        </a>
+                        <a class="nav-pill-caterin @(currentController == "Menu" ? "active" : "")" asp-controller="Menu" asp-action="Index">
+                            Menu catering
+                        </a>
+                        <a class="nav-pill-caterin @(currentController == "Resep" ? "active" : "")" asp-controller="Resep" asp-action="Index">
+                            Bahan &amp; Resep
+                        </a>
+                        <a class="nav-pill-caterin @(currentController == "Pesanan" ? "active" : "")" asp-controller="Pesanan" asp-action="Index">
+                            Pesanan
+                        </a>
+                        <a class="nav-pill-caterin @(currentController == "Pelanggan" ? "active" : "")" asp-controller="Pelanggan" asp-action="Index">
+                            Pelanggan
+                        </a>
+                        <a class="nav-pill-caterin @(currentController == "Laporan" ? "active" : "")" asp-controller="Laporan" asp-action="Index">
+                            <i class="bi bi-file-earmark-bar-graph me-1"></i> Laporan
+                        </a>
+                    }
+                    else if (isPelanggan)
+                    {
+                        <a class="nav-pill-caterin @(currentController == "Katalog" && currentAction == "Index" ? "active" : "")" asp-controller="Katalog" asp-action="Index">
+                            <i class="bi bi-shop me-1"></i> Katalog Menu
+                        </a>
+                        <a class="nav-pill-caterin @(currentController == "Katalog" && currentAction == "PesananSaya" ? "active" : "")" asp-controller="Katalog" asp-action="PesananSaya">
+                            <i class="bi bi-receipt me-1"></i> Pesanan Saya
+                        </a>
+                    }
+                </nav>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                @if (isAdmin)
+                {
+                    <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill d-none d-md-inline-block">
+                        <i class="bi bi-shield-check me-1"></i> Mode Admin
+                    </span>
+                }
+                else if (isPelanggan)
+                {
+                    <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-2 rounded-pill d-none d-md-inline-block">
+                        <i class="bi bi-person-check me-1"></i> Portal Pelanggan
+                    </span>
+                }
+
+                <div class="d-flex align-items-center gap-2 border-start ps-3">
+                    <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:34px;height:34px;font-size:0.85rem;">
+                        @initials
+                    </div>
+                    <div class="lh-1 d-none d-sm-block">
+                        <div class="fw-semibold" style="font-size:0.85rem;">@userName</div>
+                        <small class="text-muted" style="font-size:0.75rem;">@(isAdmin ? "Pemilik Catering" : "Pelanggan")</small>
+                    </div>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="ms-2 m-0">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Keluar">
+                            <i class="bi bi-box-arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-fluid py-4 px-lg-5">
+        @RenderBody()
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
